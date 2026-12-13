@@ -1,0 +1,250 @@
+const mongoose = require("mongoose");
+const Food = require("../models/Food");
+
+// GET all food items
+const getFoods = async (req, res) => {
+  try {
+    const foods = await Food.find().sort({ createdAt: -1 });
+
+    return res.status(200).json(foods);
+  } catch (error) {
+    console.error("Fetch foods error:", error);
+
+    return res.status(500).json({
+      message: "Failed to fetch food items",
+    });
+  }
+};
+
+// POST add food item
+const addFood = async (req, res) => {
+  try {
+    const { name, description, price, category, image, available } = req.body;
+
+    if (
+      typeof name !== "string" ||
+      !name.trim() ||
+      typeof category !== "string" ||
+      !category.trim() ||
+      price === undefined ||
+      price === ""
+    ) {
+      return res.status(400).json({
+        message: "Food name, category, and price are required",
+      });
+    }
+
+    const numericPrice = Number(price);
+
+    if (!Number.isFinite(numericPrice) || numericPrice <= 0) {
+      return res.status(400).json({
+        message: "Price must be a valid number greater than zero",
+      });
+    }
+
+    const food = await Food.create({
+      name: name.trim(),
+      description: description || "",
+      price: numericPrice,
+      category: category.trim(),
+      image: image || "",
+      available: available ?? true,
+      cook: req.user.role === "cook" ? req.user.userId : undefined,
+    });
+
+    return res.status(201).json({
+      message: "Food item added successfully",
+      food,
+    });
+  } catch (error) {
+    console.error("Create food error:", error);
+
+    return res.status(500).json({
+      message: error.message || "Failed to add food item",
+    });
+  }
+};
+
+// PATCH update food item
+const updateFood = async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({
+        message: "Invalid food item ID",
+      });
+    }
+
+    const { name, description, price, category, image, available } = req.body;
+    const updates = {};
+
+    if (name !== undefined) {
+      if (typeof name !== "string" || !name.trim()) {
+        return res.status(400).json({
+          message: "Food name cannot be empty",
+        });
+      }
+
+      updates.name = name.trim();
+    }
+
+    if (description !== undefined) {
+      updates.description = description;
+    }
+
+    if (category !== undefined) {
+      if (typeof category !== "string" || !category.trim()) {
+        return res.status(400).json({
+          message: "Category cannot be empty",
+        });
+      }
+
+      updates.category = category.trim();
+    }
+
+    if (image !== undefined) {
+      updates.image = image;
+    }
+
+    if (price !== undefined) {
+      const numericPrice = Number(price);
+
+      if (!Number.isFinite(numericPrice) || numericPrice <= 0) {
+        return res.status(400).json({
+          message: "Price must be greater than zero",
+        });
+      }
+
+      updates.price = numericPrice;
+    }
+
+    if (available !== undefined) {
+      if (typeof available !== "boolean") {
+        return res.status(400).json({
+          message: "Availability must be true or false",
+        });
+      }
+
+      updates.available = available;
+    }
+
+    if (Object.keys(updates).length === 0) {
+      return res.status(400).json({
+        message: "No valid fields provided for update",
+      });
+    }
+
+    const food = await Food.findById(req.params.id);
+
+    if (!food) {
+      return res.status(404).json({
+        message: "Food item not found",
+      });
+    }
+
+    // Cooks can update only their own food
+    if (
+      req.user.role === "cook" &&
+      (!food.cook || food.cook.toString() !== req.user.userId)
+    ) {
+      return res.status(403).json({
+        message: "You can only update your own food items",
+      });
+    }
+
+    Object.assign(food, updates);
+
+    await food.save();
+
+    return res.status(200).json({
+      message: "Food item updated successfully",
+      food,
+    });
+  } catch (error) {
+    console.error("Update food error:", error);
+
+    return res.status(500).json({
+      message: error.message || "Failed to update food item",
+    });
+  }
+};
+
+// DELETE food item - Admin only (role enforced in routes)
+const deleteFood = async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({
+        message: "Invalid food item ID",
+      });
+    }
+
+    const food = await Food.findByIdAndDelete(req.params.id);
+
+    if (!food) {
+      return res.status(404).json({
+        message: "Food item not found",
+      });
+    }
+
+    return res.status(200).json({
+      message: "Food item deleted successfully",
+    });
+  } catch (error) {
+    console.error("Delete food error:", error);
+
+    return res.status(500).json({
+      message: error.message || "Failed to delete food item",
+    });
+  }
+};
+
+// PATCH toggle availability
+const toggleAvailability = async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({
+        message: "Invalid food item ID",
+      });
+    }
+
+    const food = await Food.findById(req.params.id);
+
+    if (!food) {
+      return res.status(404).json({
+        message: "Food item not found",
+      });
+    }
+
+    // Cooks can toggle only their own food
+    if (
+      req.user.role === "cook" &&
+      (!food.cook || food.cook.toString() !== req.user.userId)
+    ) {
+      return res.status(403).json({
+        message: "You can only change availability of your own food items",
+      });
+    }
+
+    food.available = !food.available;
+
+    await food.save();
+
+    return res.status(200).json({
+      message: "Availability updated successfully",
+      food,
+    });
+  } catch (error) {
+    console.error("Availability update error:", error);
+
+    return res.status(500).json({
+      message: error.message || "Failed to update availability",
+    });
+  }
+};
+
+module.exports = {
+  getFoods,
+  addFood,
+  updateFood,
+  deleteFood,
+  toggleAvailability,
+};
