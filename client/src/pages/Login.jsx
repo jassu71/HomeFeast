@@ -1,6 +1,10 @@
-
 import { useState } from "react";
 import "./Login.css";
+
+// Production and local development API configuration
+const API_BASE_URL = (
+  import.meta.env.VITE_API_URL || "http://localhost:5000"
+).replace(/\/+$/, "");
 
 function Login({ onLoginSuccess, onBack }) {
   const [isRegister, setIsRegister] = useState(false);
@@ -20,7 +24,7 @@ function Login({ onLoginSuccess, onBack }) {
       const endpoint = isRegister ? "register" : "login";
 
       const response = await fetch(
-        `http://localhost:5000/api/auth/${endpoint}`,
+        `${API_BASE_URL}/api/auth/${endpoint}`,
         {
           method: "POST",
           headers: {
@@ -56,8 +60,10 @@ function Login({ onLoginSuccess, onBack }) {
       } else {
         setIsRegister(false);
         setError("Registration successful! Please log in.");
+        setPassword("");
       }
     } catch (err) {
+      console.error("Authentication error:", err);
       setError(err.message || "Something went wrong");
     } finally {
       setLoading(false);
@@ -67,7 +73,11 @@ function Login({ onLoginSuccess, onBack }) {
   return (
     <div className="auth-page">
       <div className="auth-card">
-        <button className="auth-back" onClick={onBack}>
+        <button
+          type="button"
+          className="auth-back"
+          onClick={onBack}
+        >
           ← Back to Home
         </button>
 
@@ -126,9 +136,17 @@ function Login({ onLoginSuccess, onBack }) {
             minLength={6}
           />
 
-          {error && <div className="auth-message">{error}</div>}
+          {error && (
+            <div className="auth-message">
+              {error}
+            </div>
+          )}
 
-          <button className="auth-submit" disabled={loading}>
+          <button
+            type="submit"
+            className="auth-submit"
+            disabled={loading}
+          >
             {loading
               ? "Please wait..."
               : isRegister
@@ -143,6 +161,7 @@ function Login({ onLoginSuccess, onBack }) {
             : "Don't have an account?"}
 
           <button
+            type="button"
             onClick={() => {
               setIsRegister(!isRegister);
               setError("");

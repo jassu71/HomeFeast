@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 
 import Navbar from "./components/Navbar";
@@ -13,7 +12,12 @@ import Login from "./pages/Login";
 
 import "./App.css";
 
-const API_URL = "http://localhost:5000/api/orders";
+// API configuration: Vercel production or local development
+const API_BASE_URL = (
+  import.meta.env.VITE_API_URL || "http://localhost:5000"
+).replace(/\/+$/, "");
+
+const API_URL = `${API_BASE_URL}/api/orders`;
 
 function App() {
   const [cartItems, setCartItems] = useState([]);

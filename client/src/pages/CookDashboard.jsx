@@ -12,8 +12,13 @@ import {
   XCircle,
 } from "lucide-react";
 
-const ORDER_API = "http://localhost:5000/api/orders";
-const FOOD_API = "http://localhost:5000/api/foods";
+// Production and local development API configuration
+const API_BASE_URL = (
+  import.meta.env.VITE_API_URL || "http://localhost:5000"
+).replace(/\/+$/, "");
+
+const ORDER_API = `${API_BASE_URL}/api/orders`;
+const FOOD_API = `${API_BASE_URL}/api/foods`;
 
 function CookDashboard({ orders = [], setOrders }) {
   const [foodItems, setFoodItems] = useState([]);

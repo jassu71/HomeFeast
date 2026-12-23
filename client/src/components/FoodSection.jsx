@@ -1,8 +1,12 @@
-
 import { useState, useEffect } from "react";
 import { Star, Clock, Plus, Search } from "lucide-react";
 
-const API_URL = "http://localhost:5000/api/foods";
+// Production and local API configuration
+const API_BASE_URL = (
+  import.meta.env.VITE_API_URL || "http://localhost:5000"
+).replace(/\/+$/, "");
+
+const API_URL = `${API_BASE_URL}/api/foods`;
 
 const categories = ["All", "Breakfast", "Lunch", "Dinner", "Snacks"];
 
@@ -62,7 +66,7 @@ function FoodSection({ onAddToCart }) {
       const response = await fetch(API_URL);
 
       if (!response.ok) {
-        throw new Error("Unable to load meals");
+        throw new Error(`Unable to load meals. Status: ${response.status}`);
       }
 
       const data = await response.json();
@@ -76,8 +80,6 @@ function FoodSection({ onAddToCart }) {
           cook: food.cook || "HomeFeast Home Cook",
           rating: food.rating || 4.8,
           time: food.time || "30-35 min",
-
-          // Use custom food image mapping first
           image: FOOD_IMAGES[food.name] || food.image || DEFAULT_IMAGE,
         }));
 
