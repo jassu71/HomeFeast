@@ -9,24 +9,14 @@ const connectDB = async () => {
     }
 
     console.log("MongoDB URI exists:", Boolean(mongoURI));
-    console.log("MongoDB URI starts correctly:",
-      mongoURI.startsWith("mongodb://") ||
-      mongoURI.startsWith("mongodb+srv://")
-    );
-
-    const parsedURI = new URL(mongoURI);
-
-    console.log("MongoDB username:", parsedURI.username);
-    console.log("MongoDB hostname:", parsedURI.hostname);
-    console.log("Database authentication source:",
-      parsedURI.searchParams.get("authSource")
-    );
 
     await mongoose.connect(mongoURI, {
-      serverSelectionTimeoutMS: 15000
+      dbName: "homefeast",
+      serverSelectionTimeoutMS: 15000,
     });
 
     console.log("MongoDB Connected Successfully!");
+    console.log("Connected Database:", mongoose.connection.name);
 
   } catch (error) {
     console.error("MongoDB Connection Failed:", error.message);
