@@ -8,8 +8,6 @@ const connectDB = async () => {
       throw new Error("MONGO_URI is missing");
     }
 
-    console.log("MongoDB URI exists:", Boolean(mongoURI));
-
     await mongoose.connect(mongoURI, {
       dbName: "homefeast",
       serverSelectionTimeoutMS: 15000,
@@ -17,6 +15,10 @@ const connectDB = async () => {
 
     console.log("MongoDB Connected Successfully!");
     console.log("Connected Database:", mongoose.connection.name);
+    console.log(
+      "Food Collection:",
+      mongoose.connection.collection("foods").collectionName
+    );
 
   } catch (error) {
     console.error("MongoDB Connection Failed:", error.message);
